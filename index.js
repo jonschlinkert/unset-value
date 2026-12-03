@@ -20,6 +20,20 @@ const validateKey = key => {
   }
 };
 
+/** Split a dotted path, rejoining segments escaped with `\.` (like get-value). */
+const splitPath = prop => {
+  var segs = prop.split('.');
+  var keys = [];
+  for (var i = 0; i < segs.length; i++) {
+    var seg = segs[i];
+    while (seg.slice(-1) === '\\' && i + 1 < segs.length) {
+      seg = seg.slice(0, -1) + '.' + segs[++i];
+    }
+    keys.push(seg);
+  }
+  return keys;
+};
+
 module.exports = function unset(obj, prop) {
   if (!isObject(obj)) {
     throw new TypeError('expected an object.');
@@ -33,13 +47,10 @@ module.exports = function unset(obj, prop) {
   }
 
   if (has(obj, prop)) {
-    var segs = isArray ? prop.slice() : prop.split('.');
-    var last = segs.pop();
-    while (segs.length && segs[segs.length - 1].slice(-1) === '\\') {
-      last = segs.pop().slice(0, -1) + '.' + last;
-    }
-    while (segs.length) {
-      prop = segs.shift();
+    var keys = isArray ? prop.slice() : splitPath(prop);
+    var last = keys.pop();
+    while (keys.length) {
+      prop = keys.shift();
       validateKey(prop);
       obj = obj[prop];
     }

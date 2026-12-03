@@ -130,3 +130,37 @@ describe('input path as array paths', function () {
   });
 
 });
+
+describe('escaped intermediate path segments', function () {
+  it('should delete through an escaped key in the middle of the path:', function () {
+    var deep = {
+      a: {
+        'b.c': {
+          arr: [
+            { keep: true },
+            { keep: true },
+            { remove: true }
+          ]
+        },
+        b: {
+          c: {
+            arr: [{ untouched: true }]
+          }
+        }
+      }
+    };
+
+    unset(deep, 'a.b\\.c.arr.2').should.eql(true);
+    assert.equal(2 in deep.a['b.c'].arr, false);
+    assert.equal(deep.a['b.c'].arr[2], undefined);
+    deep.a['b.c'].arr[0].should.eql({ keep: true });
+    deep.a['b.c'].arr[1].should.eql({ keep: true });
+    deep.a.b.c.arr.should.eql([{ untouched: true }]);
+  });
+
+  it('should delete a nested key under multiple escaped segments:', function () {
+    var obj = { a: { 'b.c': { 'd.e': 1, keep: 2 } } };
+    unset(obj, 'a.b\\.c.d\\.e').should.eql(true);
+    obj.should.eql({ a: { 'b.c': { keep: 2 } } });
+  });
+});
